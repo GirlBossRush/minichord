@@ -51,6 +51,8 @@ By following the row and the column of each button, we can identify the specific
 
 > 🎛 When using the minichord as a MIDI controller for an external DAW (such as iPadOS GarageBand), two MIDI-group toggles in minicontrol let you reshape the device for that workflow: **mute local audio** silences the headphone output without affecting MIDI, and **midi controller mode** locks attack velocity at 127 and reroutes the chord and harp volume potentiometers so they emit MIDI Control Change 7 (Channel Volume) on their respective channels and ports — letting the DAW's track-volume controls respond to the pots instead of those pots scaling outgoing note velocity.
 
+> 🎚 In midi controller mode, the **secondary potentiometer functions** (sharp + pot) and the **modulation potentiometer** also emit MIDI CC instead of routing through the device's internal sysex parameters. The CC numbers are per-preset and configurable in minicontrol's MIDI group: *chord pot alt cc* (default 71, Filter Resonance), *harp pot alt cc* (default 74, Brightness), *mod pot main cc* (default 11, Expression), and *mod pot alt cc* (default 1, Modulation Wheel). Setting any of these to 0 in minicontrol restores its default. Because the assignments live with each preset, switching presets can change which CC each pot drives — keep that in mind when wiring DAW automation. The modulation pot rides on the chord channel and port.
+
 ![Harp touch zone](./ressources/drawing_5.png "Harp touch zone")
 
 ## ② Harp touch zone

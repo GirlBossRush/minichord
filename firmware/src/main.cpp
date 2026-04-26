@@ -12,7 +12,7 @@
 #include <potentiometer.h>
 
 //>>SOFWTARE VERSION 
-int version_ID=13; //to be read 00.03, stored at adress 7 in memory
+int version_ID=14; //to be read 00.03, stored at adress 7 in memory
 //>>BUTTON ARRAYS<<
 debouncer harp_array[12];
 debouncer chord_matrix_array[22];
@@ -780,6 +780,16 @@ void load_config(int bank_number) {
   chord_pot.setup(chord_volume_sysex, 100, current_sysex_parameters[chord_pot_alternate_control], current_sysex_parameters[chord_pot_alternate_range], current_sysex_parameters,current_sysex_parameters[chord_pot_alternate_storage],apply_audio_parameter,chord_pot_alternate_storage);
   harp_pot.setup(harp_volume_sysex, 100, current_sysex_parameters[harp_pot_alternate_control], current_sysex_parameters[harp_pot_alternate_range], current_sysex_parameters,current_sysex_parameters[harp_pot_alternate_storage],apply_audio_parameter,harp_pot_alternate_storage);
   mod_pot.setup(current_sysex_parameters[mod_pot_main_control], current_sysex_parameters[mod_pot_main_range], current_sysex_parameters[mod_pot_alternate_control], current_sysex_parameters[mod_pot_alternate_range], current_sysex_parameters,current_sysex_parameters[mod_pot_alternate_storage],apply_audio_parameter,mod_pot_alternate_storage);
+  // In midi controller mode, pot motion sends MIDI CC. Numbers configured at sysex 111-114, channels follow chord/harp section assignments. Mod pot rides on the chord channel/port.
+  chord_pot.set_cc_callbacks(
+      nullptr,
+      [](uint16_t value){ if(midi_controller_mode){ usbMIDI.sendControlChange(current_sysex_parameters[111], value*127/1024, chord_channel, chord_port); } });
+  harp_pot.set_cc_callbacks(
+      nullptr,
+      [](uint16_t value){ if(midi_controller_mode){ usbMIDI.sendControlChange(current_sysex_parameters[112], value*127/1024, harp_channel, harp_port); } });
+  mod_pot.set_cc_callbacks(
+      [](uint16_t value){ if(midi_controller_mode){ usbMIDI.sendControlChange(current_sysex_parameters[113], value*127/1024, chord_channel, chord_port); } },
+      [](uint16_t value){ if(midi_controller_mode){ usbMIDI.sendControlChange(current_sysex_parameters[114], value*127/1024, chord_channel, chord_port); } });
   Serial.println("pot setup done");
   for (int i = 1; i < parameter_size; i++) {
     apply_audio_parameter(i, current_sysex_parameters[i]);

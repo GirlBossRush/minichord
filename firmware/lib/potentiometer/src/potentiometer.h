@@ -8,6 +8,8 @@
 class potentiometer{
   private:
   std::function<void(int, int)> apply_audio_parameter;
+  std::function<void(uint16_t)> main_cc_callback;
+  std::function<void(uint16_t)> alternate_cc_callback;
   public:
   potentiometer(int pot_pin);
   void setup(int main_adress,float main_range,int alternate_adress,float alternate_range, int16_t *current_sysex_parameters_pointer, int alternate_initial_value, const std::function<void(int, int)> & apply_audio_parameter, int alternate_storage_adress);
@@ -16,6 +18,7 @@ class potentiometer{
   void set_alternate(int adress);
   void set_alternate_range(float range);
   void set_alternate_default(int alternate_initial_value);
+  void set_cc_callbacks(const std::function<void(uint16_t)>& main_cb, const std::function<void(uint16_t)>& alt_cb);
   void force_update();
   bool update_parameter(bool alternate_flag); //the flag tells us whether the modifier button was pushed
   private:

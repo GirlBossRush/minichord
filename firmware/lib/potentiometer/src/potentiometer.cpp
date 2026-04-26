@@ -34,6 +34,11 @@ void potentiometer::set_alternate_default(int alternate_initial_value){
     this->alternate_value=alternate_initial_value;
 }
 
+void potentiometer::set_cc_callbacks(const std::function<void(uint16_t)>& main_cb, const std::function<void(uint16_t)>& alt_cb){
+    this->main_cc_callback = main_cb;
+    this->alternate_cc_callback = alt_cb;
+}
+
 void potentiometer::force_update(){
     potentiometer_smoothed_value=0;
     potentiometer_old_value=1024;// bit of a hack to trigger an update of the main parameter
@@ -66,13 +71,15 @@ bool potentiometer::update_parameter(bool alternate_flag){
             uint16_t max_value=current_sysex_parameters_pointer[main_adress]*(1.0+main_range/100.0);
             uint16_t output_value=constrain(map(potentiometer_smoothed_value, dead_zone,1024-dead_zone, min_value ,max_value ),min_value, max_value);
             Serial.println(output_value);
-            apply_audio_parameter(main_adress, output_value); //note: applied but not saved. So we can still read the initial value 
+            apply_audio_parameter(main_adress, output_value); //note: applied but not saved. So we can still read the initial value
+            if (main_cc_callback) main_cc_callback(potentiometer_smoothed_value);
             update_parameter(false); //loop again for the smoothing
         }else{
             uint16_t min_value=max(0,current_sysex_parameters_pointer[alternate_adress]*(1.0-alternate_range/100.0));
             uint16_t max_value=current_sysex_parameters_pointer[alternate_adress]*(1.0+alternate_range/100.0);
             uint16_t output_value=constrain(map(potentiometer_smoothed_value, dead_zone, 1024-dead_zone,min_value ,max_value ),min_value, max_value);
             apply_audio_parameter(alternate_adress, output_value);
+            if (alternate_cc_callback) alternate_cc_callback(potentiometer_smoothed_value);
             this->alternate_value=potentiometer_smoothed_value;
             current_sysex_parameters_pointer[alternate_storage_adress] = potentiometer_smoothed_value; // saving the position in order to be able to retrieve it later
             return true;

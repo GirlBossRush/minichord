@@ -33,6 +33,18 @@ void apply_audio_parameter(int adress, int value) {
       case 110:
         midi_controller_mode=value; harp_attack_velocity=value?127:harp_attack_velocity; chord_attack_velocity=value?127:chord_attack_velocity; apply_audio_parameter(2,current_sysex_parameters[2]); apply_audio_parameter(3,current_sysex_parameters[3]);
         break;
+      case 111:
+        if(value==0){current_sysex_parameters[111]=71;}
+        break;
+      case 112:
+        if(value==0){current_sysex_parameters[112]=74;}
+        break;
+      case 113:
+        if(value==0){current_sysex_parameters[113]=11;}
+        break;
+      case 114:
+        if(value==0){current_sysex_parameters[114]=1;}
+        break;
       case 31:
         flat_button_modifier=value;
         break;
