@@ -61,6 +61,8 @@ By following the row and the column of each button, we can identify the specific
 >
 > The chord pot's messages ride the chord channel and port; the harp pot's the harp channel and port; the modulation pot rides the chord channel and port. All five CC numbers (everything but the hardcoded Pitch Bend) are configurable per preset in minicontrol's MIDI group — *chord pot main cc*, *chord pot alt cc*, *harp pot main cc*, *harp pot alt cc*, *mod pot alt cc*. Setting any of them to 0 in minicontrol restores its default. Because the assignments live with each preset, switching presets can change which CC each pot drives — keep that in mind when wiring DAW automation. Toggling midi controller mode off resets pitch bend to centre and restores the pots' on-device volume / velocity behaviour.
 
+> ⚠ The minichord powers on only while a 3.5 mm plug is inserted in its headphone jack — the jack's switching contact is what enables the boost converter that supplies the Teensy. To use the device as a USB-MIDI controller without monitoring through headphones, insert any inert 3.5 mm plug (a "dust plug" dongle, a short patch cable, or an unused headphone cable will all do). This is a hardware-level behaviour and cannot be changed in firmware.
+
 ![Harp touch zone](./ressources/drawing_5.png "Harp touch zone")
 
 ## ② Harp touch zone
