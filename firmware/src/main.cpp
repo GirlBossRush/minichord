@@ -12,7 +12,7 @@
 #include <potentiometer.h>
 
 //>>SOFWTARE VERSION 
-int version_ID=16; //to be read 00.03, stored at adress 7 in memory
+int version_ID=17; //to be read 00.03, stored at adress 7 in memory
 //>>BUTTON ARRAYS<<
 debouncer harp_array[12];
 debouncer chord_matrix_array[22];
@@ -512,13 +512,13 @@ void calculate_ws_array() {
 }
 // setting the pad_frequency
 void set_chord_voice_frequency(uint8_t i, uint16_t current_note) {
-  float note_freq = pow(2,chord_octave_change)*c_frequency/8 * pow(2, (current_note+transpose_semitones) / 12.0); //down one octave to let more possibilities with the shuffling array
+  float note_freq = pow(2,chord_octave_change)*c_frequency/8 * pow(2, (current_note+transpose_semitones+octave_shift) / 12.0); //down one octave to let more possibilities with the shuffling array
   if(glide_length>0){
         //ok so first we need to set the "middle note". Keep in mind that the signal will be +/-1 and will go +/- 1 octave
-    //let's do a trick to select a middle note: get the level (relative to the C) and the note and do a modulo 
-    int note_level=12*chord_octave_change-3*12+current_note+transpose_semitones;
+    //let's do a trick to select a middle note: get the level (relative to the C) and the note and do a modulo
+    int note_level=12*chord_octave_change-3*12+current_note+transpose_semitones+octave_shift;
     int base_octave =chord_octave_change-2+(chord_shuffling_array[chord_shuffling_selection][i])/12;
-    int middle_note=base_octave*12+transpose_semitones; 
+    int middle_note=base_octave*12+transpose_semitones+octave_shift;
     int note_delta=note_level-middle_note;
     float middle_freq=c_frequency*pow(2,middle_note/12.0);
 
@@ -535,7 +535,7 @@ void set_chord_voice_frequency(uint8_t i, uint16_t current_note) {
     // chord_voice_filter_array[i]->frequency(1*freq);
     AudioInterrupts();
   }else{
-    float note_freq = pow(2,chord_octave_change)*c_frequency/8 * pow(2, (current_note+transpose_semitones) / 12.0); //down one octave to let more possibilities with the shuffling array
+    float note_freq = pow(2,chord_octave_change)*c_frequency/8 * pow(2, (current_note+transpose_semitones+octave_shift) / 12.0); //down one octave to let more possibilities with the shuffling array
     AudioNoInterrupts();
     chords_vibrato_lfo.frequency(chord_vibrato_base_freq + chord_vibrato_keytrack * current_chord_notes[0]);
     chords_tremolo_lfo.frequency(chord_tremolo_base_freq + chord_tremolo_keytrack * current_chord_notes[0]);
@@ -562,8 +562,8 @@ void set_chord_voice_frequency(uint8_t i, uint16_t current_note) {
 }
 // setting the harp
 void set_harp_voice_frequency(uint8_t i, uint16_t current_note) {
-  float note_freq =  pow(2,harp_octave_change)*c_frequency/4 * pow(2, (current_note+transpose_semitones) / 12.0);
-  float transient_freq =  64.0*c_frequency/4 *pow(2, ((current_note+transpose_semitones)%12+transient_note_level) / 12.0);
+  float note_freq =  pow(2,harp_octave_change)*c_frequency/4 * pow(2, (current_note+transpose_semitones+octave_shift) / 12.0);
+  float transient_freq =  64.0*c_frequency/4 *pow(2, ((current_note+transpose_semitones)%12+transient_note_level+octave_shift) / 12.0);
   AudioNoInterrupts();
   string_waveform_array[i]->frequency(note_freq);
   string_transient_waveform_array[i]->frequency(transient_freq);
@@ -1133,10 +1133,30 @@ void handle_hold_button() {
 
 void handle_preset_change() {
   // Sharp + up/down: switch presets (the historical behaviour, now gated).
-  // Bare up/down: octave shift, ±3 octaves, blink-on-clamp. Octave shift is
-  // runtime-only (not stored in presets), persists across preset switches,
-  // resets to 0 on power cycle. Held notes keep their original pitch until
-  // released, matching standard MIDI controller octave-button behaviour.
+  // Bare up/down: octave shift, ±3 octaves, blink-on-clamp. The minichord
+  // is held in the inverted orientation relative to the silkscreen, so the
+  // physically-higher button (labelled "down") shifts up and vice versa.
+  // Octave shift is runtime-only (not stored in presets), persists across
+  // preset switches, resets to 0 on power cycle. If a chord is currently
+  // sounding, retrigger so the held notes immediately move to the new
+  // octave on both local synth and MIDI.
+  auto apply_octave_shift = [](int delta) {
+    int new_shift = octave_shift + delta;
+    if (new_shift > OCTAVE_SHIFT_MAX || new_shift < -OCTAVE_SHIFT_MAX) {
+      trigger_clamp_blink();
+      return;
+    }
+    octave_shift = new_shift;
+    midi_base_note_transposed = midi_base_note + transpose_semitones + octave_shift;
+    Serial.print("Octave shift: ");
+    Serial.println(octave_shift);
+    for (int i = 0; i < 4; i++) {
+      if (chord_started_notes[i] != 0) {
+        trigger_chord = true;
+        break;
+      }
+    }
+  };
   if (up_button.read_transition() > 1) {
     if (sharp_active) {
       Serial.println("Switching to next preset");
@@ -1146,15 +1166,7 @@ void handle_preset_change() {
       current_bank_number = (current_bank_number + 1) % 12;
       load_config(current_bank_number);
     } else {
-      int new_shift = octave_shift + 12;
-      if (new_shift > OCTAVE_SHIFT_MAX) {
-        trigger_clamp_blink();
-      } else {
-        octave_shift = new_shift;
-        midi_base_note_transposed = midi_base_note + transpose_semitones + octave_shift;
-        Serial.print("Octave shift: ");
-        Serial.println(octave_shift);
-      }
+      apply_octave_shift(-12); // physical-up button shifts pitch DOWN to match playing orientation
     }
   }
   if (down_button.read_transition() > 1) {
@@ -1169,15 +1181,7 @@ void handle_preset_change() {
       }
       load_config(current_bank_number);
     } else {
-      int new_shift = octave_shift - 12;
-      if (new_shift < -OCTAVE_SHIFT_MAX) {
-        trigger_clamp_blink();
-      } else {
-        octave_shift = new_shift;
-        midi_base_note_transposed = midi_base_note + transpose_semitones + octave_shift;
-        Serial.print("Octave shift: ");
-        Serial.println(octave_shift);
-      }
+      apply_octave_shift(+12); // physical-down button shifts pitch UP to match playing orientation
     }
   }
 }
