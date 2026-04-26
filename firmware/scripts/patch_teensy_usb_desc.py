@@ -20,7 +20,7 @@ patched_framework_dir = build_dir / "patched-framework-arduinoteensy"
 version_marker = patched_framework_dir / ".framework_version"
 
 SECTION_RE = re.compile(
-    r"(?P<header>#elif defined\(USB_MIDI16_AUDIO_SERIAL\)\n)"
+    r"(?P<header>#elif defined\(USB_MIDI16_SERIAL\)\n)"
     r"(?P<body>.*?)(?=\n#elif |\n#endif)",
     re.S,
 )
