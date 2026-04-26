@@ -76,7 +76,7 @@ This touch zone can be "strummed" by sweeping the finger across all sections, or
 The preset selection buttons have two functions, distinguished by whether the **sharp button** is held:
 
 - **Hold sharp + tap up/down** → switch presets. **The minichord has 12 internal presets**, that can be replaced by custom presets (see ["Making custom presets"](#custom-presets)). Going up after the 12th preset will circle back to the first, same as going down before the first will circle back to the 12th.
-- **Tap up/down without sharp** → shift the entire instrument **up or down by one octave**, both on the local synth and over MIDI. The shift range is ±3 octaves; tapping past the limit briefly flashes the main LED red and does nothing. The octave shift persists across preset changes but resets to centre on power cycle.
+- **Tap up/down without sharp** → shift the **chord section** up or down by one octave, both on the local synth and over MIDI. The shift only applies while a chord button is held; releasing all chord buttons resets the octave to centre, so the next chord press starts at the base. This lets you hold a chord and tap the octave buttons mid-hold for sweep effects. Range is ±3 octaves; tapping past the limit briefly flashes the main LED red and does nothing. The harp section is intentionally unaffected by octave shifting (its sound character is tuned to a specific range).
 
 The main led will shine with a different color for each preset to help you identify the current selected one.
 

@@ -12,7 +12,7 @@
 #include <potentiometer.h>
 
 //>>SOFWTARE VERSION 
-int version_ID=17; //to be read 00.03, stored at adress 7 in memory
+int version_ID=18; //to be read 00.03, stored at adress 7 in memory
 //>>BUTTON ARRAYS<<
 debouncer harp_array[12];
 debouncer chord_matrix_array[22];
@@ -562,8 +562,9 @@ void set_chord_voice_frequency(uint8_t i, uint16_t current_note) {
 }
 // setting the harp
 void set_harp_voice_frequency(uint8_t i, uint16_t current_note) {
-  float note_freq =  pow(2,harp_octave_change)*c_frequency/4 * pow(2, (current_note+transpose_semitones+octave_shift) / 12.0);
-  float transient_freq =  64.0*c_frequency/4 *pow(2, ((current_note+transpose_semitones)%12+transient_note_level+octave_shift) / 12.0);
+  // Harp ignores octave_shift: shifting harp pitch outside its default range produces sounds that are not musically useful.
+  float note_freq =  pow(2,harp_octave_change)*c_frequency/4 * pow(2, (current_note+transpose_semitones) / 12.0);
+  float transient_freq =  64.0*c_frequency/4 *pow(2, ((current_note+transpose_semitones)%12+transient_note_level) / 12.0);
   AudioNoInterrupts();
   string_waveform_array[i]->frequency(note_freq);
   string_transient_waveform_array[i]->frequency(transient_freq);
@@ -912,8 +913,17 @@ void handle_chords_button() {
   }
   sharp_active = chord_matrix_array[0].read_value();
 
+  // Track whether any chord button is currently held so octave_shift can
+  // be reset on release. Octave shift only applies while the player is
+  // actively holding a chord button -- this gives sweeps as the player
+  // taps the octave button mid-hold, and ensures the next chord plays at
+  // the base octave once they release.
+  bool any_chord_button_held = false;
   for (int i = 1; i < 22; i++) {
     int value = chord_matrix_array[i].read_transition();
+    if (chord_matrix_array[i].read_value()) {
+      any_chord_button_held = true;
+    }
     if (value > 1 && !inhibit_button) {
       button_pushed = true;
       Serial.print("Button pushed: ");
@@ -926,6 +936,22 @@ void handle_chords_button() {
       }
     }
   }
+  static bool any_chord_button_held_prev = false;
+  if (any_chord_button_held_prev && !any_chord_button_held && octave_shift != 0) {
+    octave_shift = 0;
+    midi_base_note_transposed = midi_base_note + transpose_semitones;
+    // Only retrigger when the audio is still actively sustaining (i.e.
+    // continuous_chord mode). In discrete mode the envelope is already in
+    // its release phase by the time the button comes up, and retriggering
+    // there would cause an unwanted re-attack on top of the natural decay.
+    for (int j = 0; j < 4; j++) {
+      if (chord_envelope_array[j]->isSustain()) {
+        trigger_chord = true;
+        break;
+      }
+    }
+  }
+  any_chord_button_held_prev = any_chord_button_held;
 }
 
 void handle_harp() {
@@ -945,9 +971,9 @@ void handle_harp() {
         usbMIDI.sendNoteOff(harp_started_notes[i], harp_release_velocity, harp_channel, harp_port);
         delayMicroseconds(midi_buffer_delay);
       }
-      usbMIDI.sendNoteOn(midi_base_note_transposed + current_harp_notes[i], harp_attack_velocity, harp_channel, harp_port);
+      usbMIDI.sendNoteOn((midi_base_note + transpose_semitones) + current_harp_notes[i], harp_attack_velocity, harp_channel, harp_port);
       delayMicroseconds(midi_buffer_delay);
-      harp_started_notes[i] = midi_base_note_transposed + current_harp_notes[i];
+      harp_started_notes[i] = (midi_base_note + transpose_semitones) + current_harp_notes[i];
     } else if (value == 1) {
       AudioNoInterrupts();
       string_enveloppe_array[i]->noteOff();
@@ -1023,9 +1049,9 @@ void update_harp_notes() {
       if (change_held_strings && harp_started_notes[i] != 0) {
         usbMIDI.sendNoteOff(harp_started_notes[i], harp_release_velocity, harp_channel, harp_port);
         delayMicroseconds(midi_buffer_delay);
-        usbMIDI.sendNoteOn(midi_base_note_transposed + current_harp_notes[i], harp_attack_velocity, harp_channel, harp_port);
+        usbMIDI.sendNoteOn((midi_base_note + transpose_semitones) + current_harp_notes[i], harp_attack_velocity, harp_channel, harp_port);
         delayMicroseconds(midi_buffer_delay);
-        harp_started_notes[i] = midi_base_note_transposed + current_harp_notes[i];
+        harp_started_notes[i] = (midi_base_note + transpose_semitones) + current_harp_notes[i];
         if (string_enveloppe_array[i]->isSustain()) {
           set_harp_voice_frequency(i, current_harp_notes[i]);
         }
