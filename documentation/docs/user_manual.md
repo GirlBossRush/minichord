@@ -73,9 +73,14 @@ This touch zone can be "strummed" by sweeping the finger across all sections, or
 
 ## ③ Preset selection buttons and indicator
 
-The preset selection buttons can be used to switch between presets. **The minichord has 12 internal presets**, that can be replaced by custom presets (see ["Making custom presets"](#custom-presets)). Going up after the 12th preset will circle back to the first, same as going down before the first will circle back to the 12th.
+The preset selection buttons have two functions, distinguished by whether the **sharp button** is held:
+
+- **Hold sharp + tap up/down** → switch presets. **The minichord has 12 internal presets**, that can be replaced by custom presets (see ["Making custom presets"](#custom-presets)). Going up after the 12th preset will circle back to the first, same as going down before the first will circle back to the 12th.
+- **Tap up/down without sharp** → shift the entire instrument **up or down by one octave**, both on the local synth and over MIDI. The shift range is ±3 octaves; tapping past the limit briefly flashes the main LED red and does nothing. The octave shift persists across preset changes but resets to centre on power cycle.
 
 The main led will shine with a different color for each preset to help you identify the current selected one.
+
+> ⚠ This is a behavioural change introduced in firmware version 16. Earlier firmware switched presets on a bare tap; if you upgrade and your muscle memory still defaults to bare taps, you'll be octave-shifting instead.
 
 ![Potentiometers](./ressources/drawing_7.png "Potentiometers")
 

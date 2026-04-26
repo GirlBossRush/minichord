@@ -12,7 +12,7 @@
 #include <potentiometer.h>
 
 //>>SOFWTARE VERSION 
-int version_ID=15; //to be read 00.03, stored at adress 7 in memory
+int version_ID=16; //to be read 00.03, stored at adress 7 in memory
 //>>BUTTON ARRAYS<<
 debouncer harp_array[12];
 debouncer chord_matrix_array[22];
@@ -258,6 +258,9 @@ IntervalTimer rythm_timer;       // that gives the general rythm
 IntervalTimer note_off_timer[4]; // timers for delayed chord enveloppe
 IntervalTimer led_timer;
 IntervalTimer color_led_blink_timer;
+IntervalTimer led_clamp_blink_timer; // brief red flash when octave shift hits its rail
+int8_t octave_shift = 0; // runtime octave offset in semitones (multiples of 12), set by preset up/down buttons when sharp is not held
+const int8_t OCTAVE_SHIFT_MAX = 36; // ±3 octaves
 elapsedMillis note_off_timing[4];
 elapsedMicros last_midi_clock_in;
 int midi_clock_current_step=0;
@@ -282,7 +285,7 @@ uint8_t harp_attack_velocity=127;
 uint8_t harp_release_velocity=20;
 uint8_t harp_started_notes[12]={0,0,0,0,0,0,0,0,0,0,0,0};    
 uint8_t midi_base_note=48; // for C3
-uint8_t midi_base_note_transposed=midi_base_note; //to handle note transposition
+uint8_t midi_base_note_transposed=midi_base_note; //to handle note transposition (recomputed as midi_base_note + transpose_semitones + octave_shift)
 uint midi_buffer_delay=100; //in microseconds, helps compatibility with some hardware devices
 bool midi_controller_mode=false; //when true, attack velocities stay at 127 and the chord/harp volume pots send MIDI CC 7 (Channel Volume) to the DAW instead of scaling outgoing velocity
 
@@ -483,6 +486,17 @@ void play_note_selected_duration(int i,int current_note){
 void turn_off_led(IntervalTimer *timer) {
   timer->end();
   analogWrite(RYTHM_LED_PIN, 0);
+}
+
+void clamp_blink_off(IntervalTimer *timer) {
+  timer->end();
+  set_led_color(bank_led_hue, 1.0, 1 - led_attenuation); // restore the preset's hue
+}
+
+void trigger_clamp_blink() {
+  set_led_color(0, 1.0, 1.0); // bright red
+  led_clamp_blink_timer.priority(253);
+  led_clamp_blink_timer.begin([]{ clamp_blink_off(&led_clamp_blink_timer); }, 200000); // 200 ms
 }
 
 //-->>AUDIO HELPER FUNCTIONS
@@ -1118,24 +1132,53 @@ void handle_hold_button() {
 }
 
 void handle_preset_change() {
+  // Sharp + up/down: switch presets (the historical behaviour, now gated).
+  // Bare up/down: octave shift, ±3 octaves, blink-on-clamp. Octave shift is
+  // runtime-only (not stored in presets), persists across preset switches,
+  // resets to 0 on power cycle. Held notes keep their original pitch until
+  // released, matching standard MIDI controller octave-button behaviour.
   if (up_button.read_transition() > 1) {
-    Serial.println("Switching to next preset");
-    if (!sysex_controler_connected && flag_save_needed) {
-      save_config(current_bank_number, false);
+    if (sharp_active) {
+      Serial.println("Switching to next preset");
+      if (!sysex_controler_connected && flag_save_needed) {
+        save_config(current_bank_number, false);
+      }
+      current_bank_number = (current_bank_number + 1) % 12;
+      load_config(current_bank_number);
+    } else {
+      int new_shift = octave_shift + 12;
+      if (new_shift > OCTAVE_SHIFT_MAX) {
+        trigger_clamp_blink();
+      } else {
+        octave_shift = new_shift;
+        midi_base_note_transposed = midi_base_note + transpose_semitones + octave_shift;
+        Serial.print("Octave shift: ");
+        Serial.println(octave_shift);
+      }
     }
-    current_bank_number = (current_bank_number + 1) % 12;
-    load_config(current_bank_number);
   }
   if (down_button.read_transition() > 1) {
-    Serial.println("Switching to last preset");
-    if (!sysex_controler_connected && flag_save_needed) {
-      save_config(current_bank_number, false);
+    if (sharp_active) {
+      Serial.println("Switching to last preset");
+      if (!sysex_controler_connected && flag_save_needed) {
+        save_config(current_bank_number, false);
+      }
+      current_bank_number = (current_bank_number - 1);
+      if (current_bank_number == -1) {
+        current_bank_number = 11;
+      }
+      load_config(current_bank_number);
+    } else {
+      int new_shift = octave_shift - 12;
+      if (new_shift < -OCTAVE_SHIFT_MAX) {
+        trigger_clamp_blink();
+      } else {
+        octave_shift = new_shift;
+        midi_base_note_transposed = midi_base_note + transpose_semitones + octave_shift;
+        Serial.print("Octave shift: ");
+        Serial.println(octave_shift);
+      }
     }
-    current_bank_number = (current_bank_number - 1);
-    if (current_bank_number == -1) {
-      current_bank_number = 11;
-    }
-    load_config(current_bank_number);
   }
 }
 

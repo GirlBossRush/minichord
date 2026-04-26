@@ -317,8 +317,15 @@
 <p>This touch zone can be "strummed" by sweeping the finger across all sections, or individual notes can be triggered.</p>
 <p><img alt="Preset selection buttons and indicator" src="../ressources/drawing_6.png" title="Preset selection buttons and indicator" /></p>
 <h4 id="3-preset-selection-buttons-and-indicator">③ Preset selection buttons and indicator</h4>
-<p>The preset selection buttons can be used to switch between presets. <strong>The minichord has 12 internal presets</strong>, that can be replaced by custom presets (see <a href="#custom-presets">"Making custom presets"</a>). Going up after the 12th preset will circle back to the first, same as going down before the first will circle back to the 12th.</p>
+<p>The preset selection buttons have two functions, distinguished by whether the <strong>sharp button</strong> is held:</p>
+<ul>
+<li><strong>Hold sharp + tap up/down</strong> → switch presets. <strong>The minichord has 12 internal presets</strong>, that can be replaced by custom presets (see <a href="#custom-presets">"Making custom presets"</a>). Going up after the 12th preset will circle back to the first, same as going down before the first will circle back to the 12th.</li>
+<li><strong>Tap up/down without sharp</strong> → shift the entire instrument <strong>up or down by one octave</strong>, both on the local synth and over MIDI. The shift range is ±3 octaves; tapping past the limit briefly flashes the main LED red and does nothing. The octave shift persists across preset changes but resets to centre on power cycle.</li>
+</ul>
 <p>The main led will shine with a different color for each preset to help you identify the current selected one.</p>
+<blockquote>
+<p>⚠ This is a behavioural change introduced in firmware version 16. Earlier firmware switched presets on a bare tap; if you upgrade and your muscle memory still defaults to bare taps, you'll be octave-shifting instead.</p>
+</blockquote>
 <p><img alt="Potentiometers" src="../ressources/drawing_7.png" title="Potentiometers" /></p>
 <h4 id="4-potentiometers">④ Potentiometers</h4>
 <p>Each of the three potentiometers has one main function, designated by the marking on the enclosure :</p>
