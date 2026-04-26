@@ -49,7 +49,7 @@ By following the row and the column of each button, we can identify the specific
 
 > 🎵 The minichord is a **four-voice chord engine**: each chord button press triggers four notes simultaneously, both on the local synth and over USB MIDI. For triads (major, minor, diminished, augmented) the four voices are *root + third + fifth + the root one octave up* — the fourth voice doubles the root to fill out the voicing. For 7th-family chords (7th, maj7, min7, fully diminished) the four voices are *root + third + fifth + the relevant 7th tone*, with no doubling. The voicing can be customized via the chord-shuffling parameter in minicontrol.
 
-> 🎛 When using the minichord as a MIDI controller for an external DAW (such as iPadOS GarageBand), two MIDI-group toggles in minicontrol let you keep the on-device behavior out of the way: **mute local audio** silences the headphone output without affecting MIDI, and **lock midi velocity** stops the chord and harp volume potentiometers from scaling outgoing MIDI velocity (which otherwise would lower the loudness of the DAW's synth as you turn the pot down).
+> 🎛 When using the minichord as a MIDI controller for an external DAW (such as iPadOS GarageBand), two MIDI-group toggles in minicontrol let you reshape the device for that workflow: **mute local audio** silences the headphone output without affecting MIDI, and **midi controller mode** locks attack velocity at 127 and reroutes the chord and harp volume potentiometers so they emit MIDI Control Change 7 (Channel Volume) on their respective channels and ports — letting the DAW's track-volume controls respond to the pots instead of those pots scaling outgoing note velocity.
 
 ![Harp touch zone](./ressources/drawing_5.png "Harp touch zone")
 

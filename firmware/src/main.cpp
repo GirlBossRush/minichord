@@ -12,7 +12,7 @@
 #include <potentiometer.h>
 
 //>>SOFWTARE VERSION 
-int version_ID=12; //to be read 00.03, stored at adress 7 in memory
+int version_ID=13; //to be read 00.03, stored at adress 7 in memory
 //>>BUTTON ARRAYS<<
 debouncer harp_array[12];
 debouncer chord_matrix_array[22];
@@ -284,7 +284,7 @@ uint8_t harp_started_notes[12]={0,0,0,0,0,0,0,0,0,0,0,0};
 uint8_t midi_base_note=48; // for C3
 uint8_t midi_base_note_transposed=midi_base_note; //to handle note transposition
 uint midi_buffer_delay=100; //in microseconds, helps compatibility with some hardware devices
-bool midi_velocity_lock=false; //when true, attack velocities stay at 127 and ignore the volume pots
+bool midi_controller_mode=false; //when true, attack velocities stay at 127 and the chord/harp volume pots send MIDI CC 7 (Channel Volume) to the DAW instead of scaling outgoing velocity
 
 //-->>FUNCTION THAT NEED ANNOUNCING
 void save_config(int bank_number, bool default_save);
