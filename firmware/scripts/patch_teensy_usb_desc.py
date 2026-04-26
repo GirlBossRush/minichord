@@ -20,7 +20,7 @@ patched_framework_dir = build_dir / "patched-framework-arduinoteensy"
 version_marker = patched_framework_dir / ".framework_version"
 
 SECTION_RE = re.compile(
-    r"(?P<header>#elif defined\(USB_MIDI16_SERIAL\)\n)"
+    r"(?P<header>#elif defined\(USB_MIDI16\)\n)"
     r"(?P<body>.*?)(?=\n#elif |\n#endif)",
     re.S,
 )
@@ -51,7 +51,7 @@ def patch_usb_desc(path: Path):
     content = path.read_text()
     match = SECTION_RE.search(content)
     if not match:
-        env.Exit("USB_MIDI16_AUDIO_SERIAL section not found in usb_desc.h")
+        env.Exit("USB_MIDI16 section not found in usb_desc.h")
 
     body = match.group("body")
     patched_body = body
