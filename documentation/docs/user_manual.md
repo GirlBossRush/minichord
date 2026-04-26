@@ -47,6 +47,8 @@ By following the row and the column of each button, we can identify the specific
 
 > ⚠ In the basic usage only one chord button is pushed at a time to trigger a new chord. However, it is possible to combine buttons to construct more complex chords. This is explained in the ["Advanced usage" section]().
 
+> 🎵 The minichord is a **four-voice chord engine**: each chord button press triggers four notes simultaneously, both on the local synth and over USB MIDI. For triads (major, minor, diminished, augmented) the four voices are *root + third + fifth + the root one octave up* — the fourth voice doubles the root to fill out the voicing. For 7th-family chords (7th, maj7, min7, fully diminished) the four voices are *root + third + fifth + the relevant 7th tone*, with no doubling. The voicing can be customized via the chord-shuffling parameter in minicontrol.
+
 ![Harp touch zone](./ressources/drawing_5.png "Harp touch zone")
 
 ## ② Harp touch zone
