@@ -47,6 +47,7 @@ void potentiometer::force_update(){
     uint16_t max_value=current_sysex_parameters_pointer[alternate_adress]*(1.0+alternate_range/100.0);
     uint16_t output_value=constrain(map(alternate_value, dead_zone, 1024-dead_zone,min_value ,max_value ),min_value, max_value);
     apply_audio_parameter(alternate_adress, output_value); //now apply the value that was saved for the alternate. That allows to memorize the settings of the user.
+    if (alternate_cc_callback) alternate_cc_callback(alternate_value);
 }
 
 bool potentiometer::update_parameter(bool alternate_flag){

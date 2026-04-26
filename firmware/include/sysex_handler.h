@@ -31,19 +31,22 @@ void apply_audio_parameter(int adress, int value) {
         master_l_amp.gain(1-value);master_r_amp.gain(1-value);
         break;
       case 110:
-        midi_controller_mode=value; harp_attack_velocity=value?127:harp_attack_velocity; chord_attack_velocity=value?127:chord_attack_velocity; apply_audio_parameter(2,current_sysex_parameters[2]); apply_audio_parameter(3,current_sysex_parameters[3]);
+        midi_controller_mode=value; harp_attack_velocity=value?127:harp_attack_velocity; chord_attack_velocity=value?127:chord_attack_velocity; apply_audio_parameter(2,current_sysex_parameters[2]); apply_audio_parameter(3,current_sysex_parameters[3]); if(!value){usbMIDI.sendPitchBend(0, chord_channel, chord_port);} else {chord_pot.force_update(); harp_pot.force_update(); mod_pot.force_update();}
         break;
       case 111:
-        if(value==0){current_sysex_parameters[111]=71;}
+        if(value==0){current_sysex_parameters[111]=1;}
         break;
       case 112:
-        if(value==0){current_sysex_parameters[112]=74;}
+        if(value==0){current_sysex_parameters[112]=12;}
         break;
       case 113:
-        if(value==0){current_sysex_parameters[113]=11;}
+        if(value==0){current_sysex_parameters[113]=4;}
         break;
       case 114:
-        if(value==0){current_sysex_parameters[114]=1;}
+        if(value==0){current_sysex_parameters[114]=91;}
+        break;
+      case 115:
+        if(value==0){current_sysex_parameters[115]=93;}
         break;
       case 31:
         flat_button_modifier=value;
@@ -112,7 +115,7 @@ void apply_audio_parameter(int adress, int value) {
         current_sysex_parameters[7]=version_ID;
         break;
       case 2:
-        string_gain.amplitude(value/100.0,100); if(midi_controller_mode){usbMIDI.sendControlChange(7, value/100.0*127, harp_channel, harp_port);} else {harp_attack_velocity=value/100.0*127;}
+        if(!midi_controller_mode){string_gain.amplitude(value/100.0,100); harp_attack_velocity=value/100.0*127;}
         break;
       case 99:
         for (int i=0;i<12;i++){
@@ -361,7 +364,7 @@ void apply_audio_parameter(int adress, int value) {
         string_amplifier.gain(value/100.0);
         break;
       case 3:
-        chords_gain.amplitude(value/100.0,100); if(midi_controller_mode){usbMIDI.sendControlChange(7, value/100.0*127, chord_channel, chord_port);} else {chord_attack_velocity=value/100.0*127;}
+        if(!midi_controller_mode){chords_gain.amplitude(value/100.0,100); chord_attack_velocity=value/100.0*127;}
         break;
       case 120:
         for (int i=0;i<7;i++){
