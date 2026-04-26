@@ -405,8 +405,10 @@ AudioEffectMultiply      chords_l_stereo_multiply;
 AudioEffectMultiply      chords_r_stereo_multiply;  
 AudioMixer4              reverb_mixer;   
 AudioEffectPlateReverb   main_reverb;    
-AudioMixer4              stereo_l_mixer;        
-AudioMixer4              stereo_r_mixer;   
+AudioMixer4              stereo_l_mixer;
+AudioMixer4              stereo_r_mixer;
+AudioAmplifier           master_l_amp;
+AudioAmplifier           master_r_amp;
 AudioOutputI2S           DAC_out;
 
 AudioConnection          patchCord2000(string_filter_mixer, 0, string_multiplier, 0);
@@ -435,5 +437,7 @@ AudioConnection          patchCord2020(reverb_mixer, 0, main_reverb, 0);
 AudioConnection          patchCord2021(main_reverb, 0, stereo_r_mixer, 2);
 AudioConnection          patchCord2022(main_reverb, 1, stereo_l_mixer, 2);
 
-AudioConnection          patchCord2023(stereo_l_mixer, 0, DAC_out, 1);
-AudioConnection          patchCord2024(stereo_r_mixer, 0, DAC_out, 0);
+AudioConnection          patchCord2023(stereo_l_mixer, 0, master_l_amp, 0);
+AudioConnection          patchCord2024(stereo_r_mixer, 0, master_r_amp, 0);
+AudioConnection          patchCord2027(master_l_amp, 0, DAC_out, 1);
+AudioConnection          patchCord2028(master_r_amp, 0, DAC_out, 0);

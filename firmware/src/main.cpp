@@ -12,7 +12,7 @@
 #include <potentiometer.h>
 
 //>>SOFWTARE VERSION 
-int version_ID=10; //to be read 00.03, stored at adress 7 in memory
+int version_ID=11; //to be read 00.03, stored at adress 7 in memory
 //>>BUTTON ARRAYS<<
 debouncer harp_array[12];
 debouncer chord_matrix_array[22];
@@ -460,13 +460,8 @@ void play_single_note(int i, IntervalTimer *timer) {
   chord_vibrato_dc_envelope_array[i]->noteOn();
   chord_envelope_array[i]->noteOn();
   chord_envelope_filter_array[i]->noteOn();
-  if(chord_started_notes[i]!=0){
-    usbMIDI.sendNoteOff(chord_started_notes[i],chord_release_velocity,chord_channel, chord_port);
-    delayMicroseconds(midi_buffer_delay);
-    chord_started_notes[i]=0;}
-  usbMIDI.sendNoteOn(midi_base_note_transposed+ current_applied_chord_notes[i],chord_attack_velocity,chord_channel, chord_port);
-  delayMicroseconds(midi_buffer_delay);
-  chord_started_notes[i]=midi_base_note_transposed+ current_applied_chord_notes[i];
+  // MIDI for chord notes is sent simultaneously upfront in trigger_chord_notes()
+  // so receiving DAWs see a chord block, not the per-voice strum.
 }
 
 void play_note_selected_duration(int i,int current_note){
@@ -1019,11 +1014,13 @@ void stop_chord_notes() {
       chord_vibrato_dc_envelope_array[i]->noteOff();
       chord_envelope_array[i]->noteOff();
       chord_envelope_filter_array[i]->noteOff();
-      if (chord_started_notes[i] != 0) {
-        usbMIDI.sendNoteOff(chord_started_notes[i], chord_release_velocity, chord_channel, chord_port);
-        delayMicroseconds(midi_buffer_delay);
-        chord_started_notes[i] = 0;
-      }
+    }
+    // MIDI release is independent of audio envelope state: with simultaneous chord
+    // sending, MIDI NoteOns may be outstanding while audio is still in attack/hold.
+    if (chord_started_notes[i] != 0) {
+      usbMIDI.sendNoteOff(chord_started_notes[i], chord_release_velocity, chord_channel, chord_port);
+      delayMicroseconds(midi_buffer_delay);
+      chord_started_notes[i] = 0;
     }
   }
   AudioInterrupts();
@@ -1145,6 +1142,20 @@ void handle_low_battery() {
 void trigger_chord_notes() {
   if ((trigger_chord || (button_pushed && retrigger_chord)) && !rythm_mode) {
     Serial.println("Triggering chord notes");
+    // Send all 4 chord MIDI notes simultaneously, decoupled from the audio strum below.
+    // Release any previously-started notes first so receivers don't get overlapping voices.
+    for (int i = 0; i < 4; i++) {
+      if (chord_started_notes[i] != 0) {
+        usbMIDI.sendNoteOff(chord_started_notes[i], chord_release_velocity, chord_channel, chord_port);
+        delayMicroseconds(midi_buffer_delay);
+        chord_started_notes[i] = 0;
+      }
+    }
+    for (int i = 0; i < 4; i++) {
+      usbMIDI.sendNoteOn(midi_base_note_transposed + current_applied_chord_notes[i], chord_attack_velocity, chord_channel, chord_port);
+      delayMicroseconds(midi_buffer_delay);
+      chord_started_notes[i] = midi_base_note_transposed + current_applied_chord_notes[i];
+    }
     for (int i = 0; i < 4; i++) {
       note_timer[i].priority(253);
     }

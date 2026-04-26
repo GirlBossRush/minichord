@@ -27,6 +27,9 @@ void apply_audio_parameter(int adress, int value) {
       case 108:
         harp_port=1-value;
         break;
+      case 109:
+        master_l_amp.gain(1-value);master_r_amp.gain(1-value);
+        break;
       case 31:
         flat_button_modifier=value;
         break;
